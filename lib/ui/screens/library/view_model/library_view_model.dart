@@ -17,6 +17,8 @@ class LibraryViewModel extends ChangeNotifier {
     _init();
   }
 
+  // List<Song> get songs => null;
+
   @override
   void dispose() {
     playerState.removeListener(notifyListeners);
@@ -40,8 +42,7 @@ class LibraryViewModel extends ChangeNotifier {
       // 3- Fetch is unsucessfull
       songsValue = AsyncValue.error(e);
     }
-     notifyListeners();
-
+    notifyListeners();
   }
 
   bool isSongPlaying(Song song) => playerState.currentSong == song;

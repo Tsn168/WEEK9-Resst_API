@@ -1,31 +1,63 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../model/songs/song.dart';
+import '../../../theme/theme.dart';
+import '../../../utils/async_value.dart';
+import '../../../widgets/song/song_tile.dart';
 import '../view_model/library_view_model.dart';
 
 class LibraryContent extends StatelessWidget {
+  const LibraryContent({super.key});
+
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<LibraryViewModel>();
-    final List<Song> songs = viewModel.songs;
+    // 1- Read the globbal song repository
+    LibraryViewModel mv = context.watch<LibraryViewModel>();
 
-    if (songs.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+    AsyncValue<List<Song>> asyncValue = mv.songsValue;
+
+    Widget content;
+    switch (asyncValue.state) {
+      case AsyncValueState.loading:
+        content = Center(child: CircularProgressIndicator());
+        break;
+      case AsyncValueState.error:
+        content = Center(
+          child: Text(
+            'error = ${asyncValue.error!}',
+            style: TextStyle(color: Colors.red),
+          ),
+        );
+        break;
+
+      case AsyncValueState.data:
+      case AsyncValueState.success:
+        List<Song> songs = asyncValue.data!;
+        content = ListView.builder(
+          itemCount: songs.length,
+          itemBuilder: (context, index) => SongTile(
+            song: songs[index],
+            isPlaying: mv.isSongPlaying(songs[index]),
+            onTap: () {
+              mv.start(songs[index]);
+            },
+          ),
+        );
+        break;
     }
 
-    return ListView.builder(
-      itemCount: songs.length,
-      itemBuilder: (context, index) {
-        final song = songs[index];
-        return ListTile(
-          leading: CircleAvatar(
-            backgroundImage: NetworkImage(song.imageUrl),
-            child: song.imageUrl.isEmpty ? const Icon(Icons.music_note) : null,
-          ),
-          title: Text(song.title),
-          subtitle: Text('Artist ID: ${song.artistId}'),
-        );
-      },
+    return Padding(
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(height: 16),
+          Text("Library", style: AppTextStyles.heading),
+          SizedBox(height: 50),
+
+          Expanded(child: content),
+        ],
+      ),
     );
   }
 }
